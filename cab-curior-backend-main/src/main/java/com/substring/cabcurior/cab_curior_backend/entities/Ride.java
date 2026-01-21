@@ -6,6 +6,7 @@ import com.substring.cabcurior.cab_curior_backend.enums.RideStatus;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.awt.print.Pageable;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -46,6 +47,11 @@ public class Ride {
 
     @Enumerated(EnumType.STRING)
     private RideStatus status;
+
+
+
+    @Version
+    private Long version;
 
 
 

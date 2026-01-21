@@ -1,17 +1,22 @@
 package com.substring.cabcurior.cab_curior_backend.services.impl;
 
-import com.substring.cabcurior.cab_curior_backend.dtos.RideRequestDto;
+import com.substring.cabcurior.cab_curior_backend.dtos.RideCreateDto;
+import com.substring.cabcurior.cab_curior_backend.dtos.RideSearchRequestDto;
+import com.substring.cabcurior.cab_curior_backend.dtos.RideSearchResponseDto;
 import com.substring.cabcurior.cab_curior_backend.entities.Ride;
 import com.substring.cabcurior.cab_curior_backend.entities.User;
 import com.substring.cabcurior.cab_curior_backend.enums.RideStatus;
 import com.substring.cabcurior.cab_curior_backend.exception.ResourseNotFoundException;
+import com.substring.cabcurior.cab_curior_backend.projection.SearchRideProjection;
 import com.substring.cabcurior.cab_curior_backend.repositories.RideRepository;
 import com.substring.cabcurior.cab_curior_backend.repositories.UserRepository;
 import com.substring.cabcurior.cab_curior_backend.services.RideService;
 import com.substring.cabcurior.cab_curior_backend.util.SecurityUtil;
-import jakarta.persistence.Id;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -25,33 +30,78 @@ public class RideServiceImpl implements RideService {
     private final RideRepository rideRepository;
     private final UserRepository userRepository;
 
-
-
-
-
     @Override
-    public List<Ride> searchRides(String source, String destination, String date) {
-        return rideRepository.searchRides(
-                source,
-                destination,
-                LocalDate.parse(date),
-                RideStatus.OPEN
+    public List<RideSearchResponseDto> searchRides(RideSearchRequestDto request) {
+
+        Sort sort = request.getSortDir().equalsIgnoreCase("desc")
+                ? Sort.by(request.getSortBy()).descending()
+                : Sort.by(request.getSortBy()).ascending();
+
+        Pageable pageable = PageRequest.of(
+                request.getPage(),
+                request.getSize(),
+                sort
         );
+        Page<SearchRideProjection> page = rideRepository.searchRides(
+                request.getSource(),
+                request.getDestination(),
+                LocalDate.parse(request.getDate()),
+                request.getSeats(),
+                pageable
+        );
+        return page.getContent().stream()
+                .map(r -> RideSearchResponseDto.builder()
+                        .rideId(r.getId())
+                        .source(r.getSource())
+                        .destination(r.getDestination())
+                        .price(r.getPrice())
+                        .availableSeats(r.getSeat())
+                        .driverName(r.getDriverName())
+                        .build()
+                )
+                .toList();
     }
 
+
+//    @Override
+//    public List<RideSearchResponseDto> searchRides(RideSearchRequestDto request) {
+//
+//        List<SearchRideProjection> rides = rideRepository.searchRides(
+//                request.getSource(),
+//                request.getDestination(),
+//                LocalDate.parse(request.getDate()),
+//                request.getSeats()
+//        );
+//        List<RideSearchResponseDto> rids= rides.stream().map(r -> RideSearchResponseDto.builder()
+//                .rideId(r.getId())
+//                .source(r.getSource())
+//                .destination(r.getDestination())
+//                .price(r.getPrice())
+//                .availableSeats(r.getSeat())
+//                .driverName(r.getDriverName())
+//                .build()
+//
+//        ).toList();
+//        return rids;
+//    }
+
+
+
+
     @Override
-    public Ride createRides(RideRequestDto rideRequestDto) {
+    public Ride createRides(RideCreateDto dto) {
 
         String email = SecurityUtil.getCurrentUser() != null ? SecurityUtil.getCurrentUser().getEmail() : null;
         User driver = userRepository.findByEmail(email).orElseThrow(()->new RuntimeException("User not found"));
 
         Ride ride = Ride.builder()
-                .source(rideRequestDto.getSource())
-                .destination(rideRequestDto.getDestination())
-                .rideDate(LocalDate.parse(rideRequestDto.getDate()))
-                .rideTime(LocalTime.parse(rideRequestDto.getTime()))
-                .pricePerSeat(rideRequestDto.getPricePerSeat())
-                .availableSeats(rideRequestDto.getAvailableSeats())
+                .source(dto.getSource())
+                .destination(dto.getDestination())
+                .rideDate(LocalDate.parse(dto.getDate()))
+                .rideTime(LocalTime.parse(dto.getTime()))
+                .pricePerSeat(dto.getPricePerSeat())
+                .price(dto.getPricePerSeat())
+                .availableSeats(dto.getAvailableSeats())
                 .status(RideStatus.OPEN)
                 .driver(driver)
                 .build();
