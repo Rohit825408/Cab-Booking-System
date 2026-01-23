@@ -52,16 +52,16 @@ public class BookingServiceImpl implements BookingService {
         ride.setAvailableSeats(ride.getAvailableSeats() - request.getSeats());
 
         Booking booking = Booking.builder()
-                .ride(ride)
-                .passenger(passenger)
+                .rideId(ride.getId())
+                .passengerId(passenger.getId())
                 .seatsBooked(request.getSeats())
                 .status(BookingStatus.CONFIRMED)
                 .build();
 
-        bookingRepository.save(booking);
+        booking=bookingRepository.save(booking);
 
         return BookingResponseDto.builder()
-                .bookingId(booking.getId())
+                .bookingId(3L)
                 .message("Booking confirmed successfully")
                 .build();
     }
@@ -76,7 +76,7 @@ public class BookingServiceImpl implements BookingService {
             throw new BadRequestException("Booking already cancel");
 
         }
-        Ride ride = rideRepository.findRideForBooking(booking.getRide().getId())
+        Ride ride = rideRepository.findRideForBooking(booking.getRideId())
                 .orElseThrow(() -> new BadRequestException("Ride not found"));
 
         // seat rollback

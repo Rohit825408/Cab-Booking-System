@@ -50,14 +50,14 @@ public class Ride {
 
 
 
-    @Version
-    private Long version;
+//    @Version
+//    private Long version;
 
 
 
-    @OneToMany(mappedBy = "ride", cascade = CascadeType.PERSIST)
-    @JsonIgnore
-    private List<Booking> bookings;
+//    @OneToMany(mappedBy = "ride", cascade = CascadeType.PERSIST)
+//    @JsonIgnore
+//    private List<Booking> bookings;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "driver_id")

@@ -1,5 +1,6 @@
 package com.substring.cabcurior.cab_curior_backend.entities;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -24,6 +25,7 @@ public class Vehicle{
 
     @ManyToOne
     @JoinColumn(name = "driver_id")
+    @JsonIgnore
     private User driver;
 
 }

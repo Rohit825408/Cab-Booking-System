@@ -25,13 +25,19 @@ public class Booking {
     @Enumerated(EnumType.STRING)
     private BookingStatus status;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "passenger_id", nullable = false)
-    @JsonIgnore
-    private User passenger;
+//    @ManyToOne(fetch = FetchType.LAZY)
+//    @JoinColumn(name = "passenger_id", nullable = false)
+////    @JsonIgnore
+//    private User passenger;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "ride_id", nullable = false)
-    @JsonIgnore
-    private Ride ride;
+    @Column(name = "passenger_id")
+    private Long passengerId;
+
+//    @ManyToOne(fetch = FetchType.LAZY)
+//    @JoinColumn(name = "ride_id", nullable = false)
+////    @JsonIgnore
+//    private Ride ride;
+
+    @Column(name = "ride_id")
+    private Long rideId;
 }

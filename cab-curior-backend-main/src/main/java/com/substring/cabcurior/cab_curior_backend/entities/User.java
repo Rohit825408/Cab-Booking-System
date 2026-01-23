@@ -2,6 +2,7 @@ package com.substring.cabcurior.cab_curior_backend.entities;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.substring.cabcurior.cab_curior_backend.enums.DocumentStatus;
 import jakarta.persistence.*;
 import lombok.*;
 import org.springframework.security.core.GrantedAuthority;
@@ -45,19 +46,21 @@ public class User implements UserDetails {
     private String pronoun;
 
     private String password;
-    private String image;
+
     private boolean enable=true;
-    //@Enumerated(EnumType.STRING)
     private  Instant createAt = Instant.now();
     private Instant updateAt = Instant.now();
 
     private String gender;
     private String address;
-    // User entity
-//    @OneToMany(mappedBy = "driver", fetch = FetchType.LAZY)
-//    @JsonIgnore
-//    private List<Ride> rides;
+    private String image;
+    private boolean emailVerified = false;
+    private boolean phoneVerified = false;
 
+    @Column(name = "profile_image_url")
+    private String profileImageUrl;
+
+    private boolean profileCompleted;
 
 
     @ManyToMany(fetch = FetchType.EAGER)
@@ -79,9 +82,6 @@ public class User implements UserDetails {
     @OneToMany(mappedBy = "driver", cascade = CascadeType.PERSIST)
     private List<Ride> rides;
 
-    @OneToMany(mappedBy = "passenger", cascade = CascadeType.PERSIST)
-    private List<Booking> bookings;
-
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
@@ -92,19 +92,7 @@ public class User implements UserDetails {
                 .toList();
 
     }
-//    public String getOtp(){
-//        return otp;
-//    }
-//    public void setOpt(String otp){
-//        this.otp=otp;
-//    }
-//
-//    public LocalDateTime getOtpExpiry() {
-//        return otpExpiry;
-//    }
-//    public void setOtpExpiry(LocalDateTime otpExpiry){
-//        this.otpExpiry=otpExpiry;
-//    }
+
 
     @Override
     public String getUsername() {
