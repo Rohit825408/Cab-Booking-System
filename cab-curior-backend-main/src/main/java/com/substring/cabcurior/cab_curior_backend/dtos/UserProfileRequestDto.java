@@ -12,5 +12,5 @@ public class UserProfileRequestDto {
     private String name;
     private LocalDate dob;
     private String gender;
-    private
+
 }
