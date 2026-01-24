@@ -21,9 +21,6 @@ import java.util.Set;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-
-
-
 @Entity
 @Table(name = "users")
 public class User implements UserDetails {
@@ -54,7 +51,10 @@ public class User implements UserDetails {
     private String gender;
     private String address;
     private String image;
-    private boolean emailVerified = false;
+    @Column(nullable = false)
+    private Boolean emailVerified = false;
+
+    private String emailVerificationToken;
     private boolean phoneVerified = false;
 
     @Column(name = "profile_image_url")

@@ -1,5 +1,4 @@
 package com.substring.cabcurior.cab_curior_backend.services.impl;
-
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.substring.cabcurior.cab_curior_backend.dtos.UserProfileRequestDto;
 import com.substring.cabcurior.cab_curior_backend.dtos.UserProfileResponseDto;
@@ -9,6 +8,7 @@ import com.substring.cabcurior.cab_curior_backend.exception.ResourseNotFoundExce
 import com.substring.cabcurior.cab_curior_backend.repositories.UserProfileRepository;
 import com.substring.cabcurior.cab_curior_backend.repositories.UserRepository;
 import com.substring.cabcurior.cab_curior_backend.services.UserProfileService;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -18,10 +18,12 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.time.LocalDate;
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class UserProfileServiceImpl implements UserProfileService {
 
     private final UserRepository userRepository;
@@ -31,6 +33,7 @@ public class UserProfileServiceImpl implements UserProfileService {
     private static final String IMAGE_UPLOAD_DIR = "uploads/profile-images/";
 
     // ================= COMPLETE PROFILE =================
+
     @Override
     public UserProfileResponseDto completeProfile(
             Long userId,
@@ -42,13 +45,16 @@ public class UserProfileServiceImpl implements UserProfileService {
                 .orElseThrow(() ->
                         new ResourseNotFoundException("User not found with id: " + userId));
 
-        UserProfile profile = userProfileRepository.findByUser(user)
+        UserProfile profile = userProfileRepository
+                .findByUserIdWithUser(userId)
                 .orElse(new UserProfile());
 
         profile.setUser(user);
         profile.setName(requestDto.getName());
+        profile.setPhone(requestDto.getPhone());
         profile.setGender(requestDto.getGender());
-       // profile.setDob(requestDto.getDob());
+        profile.setProfileCompleted(true);
+        user.setDob(requestDto.getDob());
 
         // ===== IMAGE UPLOAD =====
         if (profileImage != null && !profileImage.isEmpty()) {
@@ -63,8 +69,6 @@ public class UserProfileServiceImpl implements UserProfileService {
             profile.setProfileImageUrl("/" + IMAGE_UPLOAD_DIR + fileName);
         }
 
-        profile.setProfileCompleted(Boolean.parseBoolean(String.valueOf(true)));
-
         UserProfile savedProfile = userProfileRepository.save(profile);
 
         return mapToResponse(savedProfile);
@@ -74,28 +78,33 @@ public class UserProfileServiceImpl implements UserProfileService {
     @Override
     public UserProfileResponseDto getProfile(Long userId) {
 
-        User user = userRepository.findById(userId)
+        UserProfile profile = userProfileRepository
+                .findByUserIdWithUser(userId)
                 .orElseThrow(() ->
-                        new ResourseNotFoundException("User not found with id: " + userId));
-
-        UserProfile profile = userProfileRepository.findByUser(user)
-                .orElseThrow(() ->
-                        new ResourseNotFoundException("Profile not found"));
+                        new ResourseNotFoundException("Profile not found for userId: " + userId));
 
         return mapToResponse(profile);
     }
 
+
     // ================= MAPPER =================
+
     private UserProfileResponseDto mapToResponse(UserProfile profile) {
 
+        User user = profile.getUser();
+
         UserProfileResponseDto dto = new UserProfileResponseDto();
-        dto.setUserId(profile.getUser().getId());
+        dto.setUserId(user.getId());
+        dto.setEmail(user.getEmail());
         dto.setName(profile.getName());
+        dto.setDob(user.getDob());
         dto.setGender(profile.getGender());
-        //dto.setDob(profile.getDob());
+        dto.setPhone(profile.getPhone());
         dto.setProfileImageUrl(profile.getProfileImageUrl());
         dto.setProfileCompleted(profile.isProfileCompleted());
 
+
         return dto;
     }
+
 }

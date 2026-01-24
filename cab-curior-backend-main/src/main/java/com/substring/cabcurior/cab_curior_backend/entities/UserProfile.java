@@ -19,11 +19,12 @@ public class UserProfile {
     private Long id;
 
     private String name;
+    @Column(length = 15)
     private String phone;
     private String gender;
+    private String dob;
     private String profileImageUrl;
 
-    private boolean emailVerified;
 
     // ✅ ADD THIS
     @Column(nullable = false)
