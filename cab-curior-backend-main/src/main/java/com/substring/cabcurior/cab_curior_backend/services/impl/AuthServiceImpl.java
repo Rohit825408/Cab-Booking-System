@@ -1,27 +1,23 @@
 package com.substring.cabcurior.cab_curior_backend.services.impl;
-
-//import com.substring.cabcurior.cab_curior_backend.dtos.AsyncTask;
-import com.substring.cabcurior.cab_curior_backend.dtos.AsyncTask;
 import com.substring.cabcurior.cab_curior_backend.dtos.LoginRequest;
 import com.substring.cabcurior.cab_curior_backend.dtos.LoginResponse;
 import com.substring.cabcurior.cab_curior_backend.dtos.UserDto;
-import com.substring.cabcurior.cab_curior_backend.entities.PasswordResetOtp;
 import com.substring.cabcurior.cab_curior_backend.entities.User;
 import com.substring.cabcurior.cab_curior_backend.exception.ResourseNotFoundException;
 import com.substring.cabcurior.cab_curior_backend.repositories.PasswordResetOtpRepository;
 import com.substring.cabcurior.cab_curior_backend.repositories.UserRepository;
 import com.substring.cabcurior.cab_curior_backend.security.JwtService;
 import com.substring.cabcurior.cab_curior_backend.services.AuthService;
-//import com.substring.cabcurior.cab_curior_backend.services.EmailService;
+import com.substring.cabcurior.cab_curior_backend.services.EmailService;
 import com.substring.cabcurior.cab_curior_backend.services.UserService;
 import lombok.AllArgsConstructor;
 import org.modelmapper.ModelMapper;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.security.SecureRandom;
 import java.time.LocalDateTime;
-import java.util.Random;
+import java.util.UUID;
 
 @Service
 @AllArgsConstructor
@@ -33,18 +29,54 @@ public class AuthServiceImpl implements AuthService {
     private final JwtService jwtService;   // ✅ keep only this
     private final UserRepository userRepository;
     private final PasswordResetOtpRepository otpRepository;
-//    private final EmailService emailService;
+   private final EmailService emailService;
     private final ModelMapper modelMapper;
 
-    @Autowired
-    AsyncTask asyncTask;
+@Override
+public UserDto registerUser(UserDto userDto) {
 
+    userDto.setPassword(passwordEncoder.encode(userDto.getPassword()));
+
+    String verificationToken = UUID.randomUUID().toString();
+
+    User user = modelMapper.map(userDto, User.class);
+    user.setEmailVerified(false);
+    user.setEmailVerificationToken(verificationToken);
+
+    User savedUser = userRepository.save(user);
+
+    String verifyLink =
+            "http://localhost:8080/api/v2/auth/verify-email?token=" + verificationToken;
+
+    emailService.sendVerificationEmail(
+            savedUser.getEmail(),
+            verifyLink
+    );
+
+    return modelMapper.map(savedUser, UserDto.class);
+}
     @Override
-    public UserDto registerUser(UserDto userDto) throws IllegalAccessException {
-        System.out.println("DOB RECEIVED=" +userDto.getDob());
-        userDto.setPassword(passwordEncoder.encode(userDto.getPassword()));
-        return userService.createUser(userDto);
+    public void resendVerificationEmail(String email) {
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        if (user.isEmailVerified()) {
+            throw new RuntimeException("Email already verified");
+        }
+
+        // 🔥 Generate new token
+        String newToken = UUID.randomUUID().toString();
+        user.setEmailVerificationToken(newToken);
+        userRepository.save(user);
+
+        String verifyLink =
+                "http://localhost:8080/api/v2/auth/verify-email?token=" + newToken;
+
+        emailService.sendVerificationEmail(user.getEmail(), verifyLink);
     }
+
+
 
     @Override
     public LoginResponse login(LoginRequest request) {
@@ -55,8 +87,11 @@ public class AuthServiceImpl implements AuthService {
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
             throw new ResourseNotFoundException("Invalid email or password");
         }
+//        if (!user.isEmailVerified()) {
+//            throw new RuntimeException("Please verify your email");
+//        }
 
-        // ✅ Generate JWT
+        // ✅ Generate JWT  commented
         String token = jwtService.generateToken(user.getEmail());
 
         // ✅ Correct mapping
@@ -66,40 +101,56 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public void forgetPassword(String email) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new ResourseNotFoundException("User not found"));
+    public void sendForgotPasswordOtp(String email) {
+    User user = userRepository.findByEmail(email).orElseThrow(()-> new RuntimeException("User not find"));
 
-        String otp = String.valueOf(new Random().nextInt(900000) + 100000);
+    //generate 6 digit otp
+        String otp = String.valueOf(100000 + new SecureRandom().nextInt(900000));
 
-        PasswordResetOtp resetOtp = PasswordResetOtp.builder()
-                .email(email)
-                .otp(otp)
-                .expiryTime(LocalDateTime.now().plusMinutes(5))
-                .build();
-        otpRepository.save(resetOtp);
-       asyncTask.sendEmail(email , "Forget password" , "Hi I am doing forget password "+otp , null);
+        user.setResetOtp(passwordEncoder.encode(otp));
+        user.setResetOtpExpiry(LocalDateTime.now().plusMinutes(10));
 
-//        emailService.sendOtpEmail(email, otp);
+        userRepository.save(user);
+
+        emailService.sendForgotPasswordOtpEmail(email,otp);
+
     }
 
     @Override
     public void resetPasswordWithOtp(String email, String otp, String newPassword) {
 
-        PasswordResetOtp resetOtp = otpRepository
-                .findByEmailAndOtp(email, otp)
-                .orElseThrow(() -> new ResourseNotFoundException("Invalid OTP"));
+    User user = userRepository.findByEmail(email).orElseThrow(()-> new RuntimeException("User not found"));
 
-        if (resetOtp.getExpiryTime().isBefore(LocalDateTime.now())) {
-            throw new ResourseNotFoundException("OTP Expired");
-        }
+    if (user.getResetOtpExpiry().isBefore(LocalDateTime.now())){
+        throw new RuntimeException("OTP expired");
 
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new ResourseNotFoundException("User not found"));
+    }
+    if (!passwordEncoder.matches(otp,user.getResetOtp())){
+        throw new RuntimeException("Invalid OTP");
 
-        user.setPassword(passwordEncoder.encode(newPassword));
+    }
+    user.setPassword(passwordEncoder.encode(newPassword));
+
+    //clear otp
+        user.setResetOtp(null);
+        user.setResetOtpExpiry(null);
+
         userRepository.save(user);
 
-//        otpRepository.delete(resetOtp);
     }
+
+@Override
+public void verifyEmail(String token) {
+
+    User user = userRepository.findByEmailVerificationToken(token)
+            .orElseThrow(() -> new RuntimeException("Invalid or expired token"));
+
+    user.setEmailVerified(true);              // 🔥 NEW
+    user.setEmailVerificationToken(null);     // 🔥 NEW
+
+    userRepository.save(user);
+}
+
+
+
 }

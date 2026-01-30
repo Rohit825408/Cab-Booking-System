@@ -21,7 +21,11 @@ public class SecurityConfig {
 
                 .authorizeHttpRequests(auth -> auth
                         // 🔓 PUBLIC APIs
-                        .requestMatchers("/api/v2/auth/**").permitAll()
+                        .requestMatchers(
+                                "/api/v2/auth/**",
+                                "/debug/**",
+                                "/api/v2/auth/forgot-password-otp",
+                                "/api/v2/auth/reset-password-otp").permitAll()
 
 
                         // 🔐 EVERYTHING ELSE NEEDS BASIC AUTH

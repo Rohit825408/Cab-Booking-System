@@ -48,17 +48,6 @@ public class Ride {
     @Enumerated(EnumType.STRING)
     private RideStatus status;
 
-
-
-//    @Version
-//    private Long version;
-
-
-
-//    @OneToMany(mappedBy = "ride", cascade = CascadeType.PERSIST)
-//    @JsonIgnore
-//    private List<Booking> bookings;
-
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "driver_id")
     @JsonIgnore

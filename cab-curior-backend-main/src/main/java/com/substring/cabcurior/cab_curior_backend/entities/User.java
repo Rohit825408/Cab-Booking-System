@@ -32,10 +32,10 @@ public class User implements UserDetails {
     private String name;
     @Column(name = "user_email",unique = true,length = 300)
     private String email;
-    @Column(name="otp")
-    private String otp;
-    @Column(name ="otp_expiry")
-    private LocalDateTime otpExpiry;
+    @Column(name="reset_otp")
+    private String resetOtp;
+    @Column(name ="reset_otp_expiry")
+    private LocalDateTime resetOtpExpiry;
     @Column(name ="dob")
     @JsonFormat(pattern = "yyyy-MM-dd")
     private LocalDate dob;
@@ -52,8 +52,10 @@ public class User implements UserDetails {
     private String address;
     private String image;
     @Column(nullable = false)
-    private Boolean emailVerified = false;
+    private boolean emailVerified = false;
 
+
+    @Column
     private String emailVerificationToken;
     private boolean phoneVerified = false;
 
@@ -61,6 +63,9 @@ public class User implements UserDetails {
     private String profileImageUrl;
 
     private boolean profileCompleted;
+
+//    @Enumerated(EnumType.STRING)
+//    private Provider provider = Provider.LOCAL;
 
 
     @ManyToMany(fetch = FetchType.EAGER)

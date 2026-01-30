@@ -1,5 +1,6 @@
 package com.substring.cabcurior.cab_curior_backend.services.impl;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.substring.cabcurior.cab_curior_backend.dtos.EditUserProfileRequestDto;
 import com.substring.cabcurior.cab_curior_backend.dtos.UserProfileRequestDto;
 import com.substring.cabcurior.cab_curior_backend.dtos.UserProfileResponseDto;
 import com.substring.cabcurior.cab_curior_backend.entities.User;
@@ -31,6 +32,8 @@ public class UserProfileServiceImpl implements UserProfileService {
     private final ObjectMapper objectMapper;
 
     private static final String IMAGE_UPLOAD_DIR = "uploads/profile-images/";
+
+
 
     // ================= COMPLETE PROFILE =================
 
@@ -86,6 +89,37 @@ public class UserProfileServiceImpl implements UserProfileService {
         return mapToResponse(profile);
     }
 
+    @Override
+    public UserProfileResponseDto editProfile(Long userId, EditUserProfileRequestDto requestDto) {
+
+        // fetch user
+        User user = userRepository.findById(userId).orElseThrow(()-> new ResourseNotFoundException("User not found"));
+
+        // fetch userProfile
+        UserProfile profile = userProfileRepository.findByUserIdWithUser(user.getId()).orElseThrow(()-> new ResourseNotFoundException("profile not found"));
+
+        if (requestDto.getEmail() != null){
+            user.setEmail(requestDto.getEmail());
+            user.isEmailVerified(); // email changed -> re-verify
+
+        }
+        if (requestDto.getDob() != null){
+            user.setDob(requestDto.getDob());
+        }
+        userRepository.save(user);
+
+        if (requestDto.getName() != null){
+            profile.setName(requestDto.getName());
+        }
+
+        if (requestDto.getGender() != null){
+            profile.setGender(requestDto.getGender());
+        }
+        userProfileRepository.save(profile);
+        return mapToResponse(profile);
+
+    }
+
 
     // ================= MAPPER =================
 
@@ -102,9 +136,44 @@ public class UserProfileServiceImpl implements UserProfileService {
         dto.setPhone(profile.getPhone());
         dto.setProfileImageUrl(profile.getProfileImageUrl());
         dto.setProfileCompleted(profile.isProfileCompleted());
-
+        dto.setEmailVerified(user.isEmailVerified());
 
         return dto;
     }
+
+    @Override
+    public UserProfileResponseDto updateProfileImage(
+            Long userId,
+            MultipartFile profileImage
+    )throws IOException{
+        if(profileImage == null || profileImage.isEmpty()){
+            throw new RuntimeException("Profile image is required");
+
+        }
+        User user = userRepository.findById(userId).orElseThrow(()-> new ResourseNotFoundException("User not found"));
+
+        UserProfile profile= userProfileRepository.findByUserIdWithUser(user.getId())
+                .orElseThrow(()-> new ResourseNotFoundException("Profile not found"));
+
+        //create folder if not exists
+        Files.createDirectories(Paths.get(IMAGE_UPLOAD_DIR));
+
+        //generate file name
+
+        String fileName =UUID.randomUUID() + "_" + profileImage.getOriginalFilename();
+        Path imagePath = Paths.get(IMAGE_UPLOAD_DIR + fileName);
+
+        //save file
+        Files.write(imagePath, profileImage.getBytes());
+
+        // update DB
+        profile.setProfileImageUrl("/" + IMAGE_UPLOAD_DIR +fileName);
+        UserProfile saveProfile = userProfileRepository.save(profile);
+
+        return mapToResponse(saveProfile);
+
+    }
+
+
 
 }

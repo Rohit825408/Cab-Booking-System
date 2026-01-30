@@ -17,7 +17,7 @@ public class UserProfileResponseDto {
     private LocalDate dob;
     private String gender;
     private String phone;
-    private String emailVerified;
+    private boolean emailVerified;
     private String profileImageUrl;
     private boolean profileCompleted;
 }

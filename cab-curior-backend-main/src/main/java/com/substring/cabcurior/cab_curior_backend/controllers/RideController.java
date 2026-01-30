@@ -30,22 +30,6 @@ public class RideController {
         return rideService.searchRides(request);
     }
 
-
-
-
-
-    // search rides passenger
-//    @GetMapping("/search")
-//    public ResponseEntity<List<Ride>> searchRides(
-//            @RequestParam String source,
-//            @RequestParam String destination,
-//            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-//            @RequestParam String date
-//    ){
-//        List<Ride> rides = rideService.searchRides(RideSearchResponseDto);
-//        return ResponseEntity.ok(rides);
-//    }
-
     //get rides details
     @GetMapping("/{rideId}")
     public ResponseEntity<Ride> getRide(@PathVariable Long rideId){

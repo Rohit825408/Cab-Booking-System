@@ -1,5 +1,6 @@
 package com.substring.cabcurior.cab_curior_backend.dtos;
 
+//import com.substring.cabcurior.cab_curior_backend.entities.Provider;
 import lombok.*;
 
 import java.time.Instant;
@@ -21,6 +22,7 @@ public class UserDto {
     private String gender;
     private String image;
     private boolean enable = true;
+   // private Provider provider = Provider.LOCAL;
     private Instant createAt = Instant.now();
     private Instant updateAt = Instant.now();
     private Set<RoleDto> roles = new HashSet<>();

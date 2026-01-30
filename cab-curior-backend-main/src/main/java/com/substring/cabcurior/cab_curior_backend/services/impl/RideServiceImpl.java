@@ -63,28 +63,6 @@ public class RideServiceImpl implements RideService {
     }
 
 
-//    @Override
-//    public List<RideSearchResponseDto> searchRides(RideSearchRequestDto request) {
-//
-//        List<SearchRideProjection> rides = rideRepository.searchRides(
-//                request.getSource(),
-//                request.getDestination(),
-//                LocalDate.parse(request.getDate()),
-//                request.getSeats()
-//        );
-//        List<RideSearchResponseDto> rids= rides.stream().map(r -> RideSearchResponseDto.builder()
-//                .rideId(r.getId())
-//                .source(r.getSource())
-//                .destination(r.getDestination())
-//                .price(r.getPrice())
-//                .availableSeats(r.getSeat())
-//                .driverName(r.getDriverName())
-//                .build()
-//
-//        ).toList();
-//        return rids;
-//    }
-
 
 
 
