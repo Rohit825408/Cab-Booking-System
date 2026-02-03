@@ -27,12 +27,13 @@ public class AuthController {
 //    private EmailService emailService;
 
     @PostMapping("/register")
-    public ResponseEntity<UserDto>registerUser(@RequestBody UserDto userDto) throws IllegalAccessException {
-        //UserDto savedUser = authService.registerUser(userDto);
-        System.out.println("CONTROLLER DOB=" +userDto.getDob());
-        // return ResponseEntity.status(HttpStatus.CREATED).body(savedUser);
-        return ResponseEntity.status(HttpStatus.CREATED).body(authService.registerUser(userDto));
+    public ResponseEntity<UserDto> registerUser(@RequestBody UserDto userDto)
+            throws IllegalAccessException {
 
+        System.out.println("CONTROLLER DOB=" + userDto.getDob());
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(authService.registerUser(userDto));
     }
     @PostMapping("/login")
     public ResponseEntity<LoginResponse>login(@RequestBody LoginRequest request){

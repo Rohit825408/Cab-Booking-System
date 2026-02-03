@@ -57,12 +57,20 @@ public class User implements UserDetails {
 
     @Column
     private String emailVerificationToken;
+
+    @Column(unique = true, nullable = false)
+    private String phone;
+
+    @Column(nullable = false)
     private boolean phoneVerified = false;
 
     @Column(name = "profile_image_url")
     private String profileImageUrl;
 
     private boolean profileCompleted;
+
+    @Column(name = "phone_number")
+    private String phoneNumber;
 
 //    @Enumerated(EnumType.STRING)
 //    private Provider provider = Provider.LOCAL;

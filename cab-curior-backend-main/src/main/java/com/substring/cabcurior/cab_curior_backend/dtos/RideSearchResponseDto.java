@@ -14,9 +14,18 @@ public class RideSearchResponseDto {
     private String source;
     private String destination;
     //private LocalTime departureTime;
-    private Double price;
+    private Double pricePerSeat;
     private int availableSeats;
     private String driverName;
+
+    private Double distanceKm;
+    private Integer durationMin;
+
+    private Double pickupDistanceKm;
+    private Double dropDistanceKm;
+
     //private double driverRating;
+
+
 
 }

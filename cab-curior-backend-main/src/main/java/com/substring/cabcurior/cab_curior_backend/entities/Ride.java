@@ -26,9 +26,21 @@ public class Ride {
 
     @Column(nullable = false)
     private String source;
+    @Column(nullable = false)
+    private Double sourceLat;
+    @Column(nullable = false)
+    private Double sourceLng;
 
     @Column(nullable = false)
     private String destination;
+    @Column(nullable = false)
+    private Double destinationLat;
+    @Column(nullable = false)
+    private Double destinationLng;
+
+    private Double distanceKm;
+    private Integer durationMin;
+
 
     @Column(nullable = false)
     private int availableSeats;

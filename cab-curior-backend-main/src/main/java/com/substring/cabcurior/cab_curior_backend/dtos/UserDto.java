@@ -19,6 +19,7 @@ public class UserDto {
     private String name;
     private String dob;
     private String pronoun;
+
     private String gender;
     private String image;
     private boolean enable = true;
@@ -26,4 +27,6 @@ public class UserDto {
     private Instant createAt = Instant.now();
     private Instant updateAt = Instant.now();
     private Set<RoleDto> roles = new HashSet<>();
+    private String phone;
+    private String phoneNumber;
 }

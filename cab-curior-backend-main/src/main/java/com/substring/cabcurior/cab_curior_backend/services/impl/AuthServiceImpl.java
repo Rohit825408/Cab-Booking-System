@@ -54,7 +54,31 @@ public UserDto registerUser(UserDto userDto) {
     );
 
     return modelMapper.map(savedUser, UserDto.class);
-}
+
+
+    // otp code
+
+
+
+//        User user = userRepository.findByPhoneNumber(userDto.getPhoneNumber())
+//                .orElseThrow(() -> new RuntimeException("Phone not verified"));
+//
+//        if (!user.isPhoneVerified()) {
+//            throw new RuntimeException("Please verify phone number via OTP");
+//        }
+//
+//        user.setName(userDto.getName());
+//        user.setPassword(passwordEncoder.encode(userDto.getPassword()));
+//        user.setEmail(userDto.getEmail());
+//
+//        User savedUser = userRepository.save(user);
+//
+//        return modelMapper.map(savedUser, UserDto.class);
+    }
+
+
+
+
     @Override
     public void resendVerificationEmail(String email) {
 

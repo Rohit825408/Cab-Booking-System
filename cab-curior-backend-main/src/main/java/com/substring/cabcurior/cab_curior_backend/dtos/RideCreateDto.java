@@ -13,8 +13,14 @@ public class RideCreateDto{
 
 
     private String source;
-
     private String destination;
+
+//    private Double sourceLat;
+//    private Double sourceLng;
+//
+//    private Double destinationLat;
+//    private Double destinationLng;
+
 
     // Format: yyyy-MM-dd
     private String date;
@@ -25,4 +31,6 @@ public class RideCreateDto{
     private Double pricePerSeat;
 
     private Integer availableSeats;
+
+    private  Double totalprice;
 }

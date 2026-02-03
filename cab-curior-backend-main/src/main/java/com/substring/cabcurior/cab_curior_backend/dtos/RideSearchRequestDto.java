@@ -13,8 +13,15 @@ public class RideSearchRequestDto {
 
     private String source;
     private String destination;
+
+    private Double sourceLat;
+    private Double sourceLng;
+
+    private Double destinationLat;
+    private Double destinationLng;
+
     private String date;
-    private Integer Seats;
+    private Integer seats;
 
     //pagination
     private int page =0;
