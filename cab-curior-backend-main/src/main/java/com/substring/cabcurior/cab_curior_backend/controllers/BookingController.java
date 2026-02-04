@@ -1,19 +1,14 @@
 package com.substring.cabcurior.cab_curior_backend.controllers;
 
-import com.substring.cabcurior.cab_curior_backend.dtos.BookingRequestDto;
+import com.substring.cabcurior.cab_curior_backend.dtos.BookRideRequestDto;
 import com.substring.cabcurior.cab_curior_backend.dtos.BookingResponseDto;
-import com.substring.cabcurior.cab_curior_backend.dtos.CancelBookingRsponseDto;
-import com.substring.cabcurior.cab_curior_backend.entities.Booking;
 import com.substring.cabcurior.cab_curior_backend.services.BookingService;
-import com.substring.cabcurior.cab_curior_backend.util.SecurityUtil;
 import lombok.RequiredArgsConstructor;
-import org.apache.coyote.BadRequestException;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v2/bookings")
@@ -21,18 +16,32 @@ import java.util.List;
 public class BookingController {
 
     private final BookingService bookingService;
-    @PostMapping("/{passengerId}")
-    public BookingResponseDto bookRide(
-            @PathVariable Long passengerId,
-            @RequestBody BookingRequestDto request
 
-    ) throws BadRequestException {
-        return bookingService.bookSeats(passengerId,request);
+    /**
+     * Passenger books a ride
+     */
+    @PostMapping
+    public ResponseEntity<BookingResponseDto> bookRide(
+            @RequestBody BookRideRequestDto request) {
+
+        BookingResponseDto response =
+                bookingService.bookRide(request);
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(response);
     }
 
-    @DeleteMapping("/{bookingId}")
-    public CancelBookingRsponseDto cancelBooking(@PathVariable Long bookingId) throws BadRequestException {
-        Long passengerId = SecurityUtil.getCurrentUser().getId();
-        return bookingService.cancelBooking(bookingId,passengerId);
+    /**
+     * Passenger cancels booking
+     */
+    @PostMapping("/{bookingId}/cancel")
+    public ResponseEntity<Map<String, String>> cancelBooking(
+            @PathVariable Long bookingId) {
+
+        bookingService.cancelBooking(bookingId);
+        return ResponseEntity.ok(
+                Map.of("message", "Booking cancelled successfully")
+        );
     }
 }

@@ -1,93 +1,101 @@
 package com.substring.cabcurior.cab_curior_backend.services.impl;
 
-
-import com.substring.cabcurior.cab_curior_backend.dtos.BookingRequestDto;
+import com.substring.cabcurior.cab_curior_backend.dtos.BookRideRequestDto;
 import com.substring.cabcurior.cab_curior_backend.dtos.BookingResponseDto;
-import com.substring.cabcurior.cab_curior_backend.dtos.CancelBookingRsponseDto;
 import com.substring.cabcurior.cab_curior_backend.entities.Booking;
 import com.substring.cabcurior.cab_curior_backend.entities.Ride;
 import com.substring.cabcurior.cab_curior_backend.entities.User;
 import com.substring.cabcurior.cab_curior_backend.enums.BookingStatus;
 import com.substring.cabcurior.cab_curior_backend.enums.RideStatus;
-import com.substring.cabcurior.cab_curior_backend.exception.ResourseNotFoundException;
 import com.substring.cabcurior.cab_curior_backend.repositories.BookingRepository;
 import com.substring.cabcurior.cab_curior_backend.repositories.RideRepository;
-import com.substring.cabcurior.cab_curior_backend.repositories.UserRepository;
 import com.substring.cabcurior.cab_curior_backend.services.BookingService;
 import com.substring.cabcurior.cab_curior_backend.util.SecurityUtil;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-import org.apache.coyote.BadRequestException;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDate;
-import java.util.List;
+import java.time.LocalDateTime;
 
 @Service
-@Transactional
 @RequiredArgsConstructor
-
 public class BookingServiceImpl implements BookingService {
 
-    private final BookingRepository bookingRepository;
     private final RideRepository rideRepository;
-    private final UserRepository userRepository;
+    private final BookingRepository bookingRepository;
 
-
+    @Transactional
     @Override
-    public BookingResponseDto bookSeats(Long passengerId, BookingRequestDto request) throws BadRequestException {
+    public BookingResponseDto bookRide(BookRideRequestDto request) {
+
+        User passenger = SecurityUtil.getCurrentUser();
 
         Ride ride = rideRepository.findRideForBooking(request.getRideId())
-                .orElseThrow(() -> new BadRequestException("Ride not found"));
+                .orElseThrow(() -> new RuntimeException("Ride not found"));
+
+        if (!ride.isActive() || ride.getStatus() != RideStatus.OPEN) {
+            throw new RuntimeException("Ride not available");
+        }
+
+        if (request.getSeats() <= 0) {
+            throw new RuntimeException("Invalid seat count");
+        }
 
         if (ride.getAvailableSeats() < request.getSeats()) {
-            throw new BadRequestException("Not enough seats available");
+            throw new RuntimeException("Not enough seats");
         }
 
-        User passenger = userRepository.findById(passengerId)
-                .orElseThrow(() -> new BadRequestException("passenger not found"));
+        // 1️⃣ Seat deduction
+        ride.setAvailableSeats(
+                ride.getAvailableSeats() - request.getSeats()
+        );
 
-        //deduct seats
-        ride.setAvailableSeats(ride.getAvailableSeats() - request.getSeats());
+        if (ride.getAvailableSeats() == 0) {
+            ride.setStatus(RideStatus.FULL);
+        }
 
+        // 2️⃣ Price calculation
+        double totalPrice =
+                ride.getPricePerSeat() * request.getSeats();
+
+        // 3️⃣ Create booking
         Booking booking = Booking.builder()
-                .rideId(ride.getId())
-                .passengerId(passenger.getId())
+                .ride(ride)
+                .passenger(passenger)
                 .seatsBooked(request.getSeats())
+                .bookingPrice(totalPrice)
                 .status(BookingStatus.CONFIRMED)
+                .createdAt(LocalDateTime.now())
                 .build();
 
-        booking=bookingRepository.save(booking);
+        bookingRepository.save(booking);
+        rideRepository.save(ride);
 
-        return BookingResponseDto.builder()
-                .bookingId(3L)
-                .message("Booking confirmed successfully")
-                .build();
+        return BookingResponseDto.from(booking);
     }
 
+    @Transactional
     @Override
-    public CancelBookingRsponseDto cancelBooking(Long bookingId, Long passengerId) throws BadRequestException {
+    public void cancelBooking(Long bookingId) {
 
-        Booking booking = bookingRepository.findByIdAndPassengerId(bookingId, passengerId)
-                .orElseThrow(() -> new BadRequestException("booking not found"));
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new RuntimeException("Booking not found"));
 
         if (booking.getStatus() == BookingStatus.CANCELLED) {
-            throw new BadRequestException("Booking already cancel");
-
+            throw new RuntimeException("Booking already cancelled");
         }
-        Ride ride = rideRepository.findRideForBooking(booking.getRideId())
-                .orElseThrow(() -> new BadRequestException("Ride not found"));
 
-        // seat rollback
-        ride.setAvailableSeats(ride.getAvailableSeats() + booking.getSeatsBooked());
+        Ride ride = booking.getRide();
+
+        // seat restore
+        ride.setAvailableSeats(
+                ride.getAvailableSeats() + booking.getSeatsBooked()
+        );
+
+        ride.setStatus(RideStatus.OPEN);
         booking.setStatus(BookingStatus.CANCELLED);
 
-        return CancelBookingRsponseDto.builder()
-                .bookingId(booking.getId())
-                .message("Booking cancel successfully")
-                .build();
-
-
+        bookingRepository.save(booking);
+        rideRepository.save(ride);
     }
 }
