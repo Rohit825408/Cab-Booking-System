@@ -7,6 +7,6 @@ import java.util.List;
 
 public interface VehicleService {
     Vehicle addVehicle(VehicleDto dto);
-        List<Vehicle> getMyVehicles();
+    List<Vehicle> getMyVehicles();
 
 }

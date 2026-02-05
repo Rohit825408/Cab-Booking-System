@@ -1,22 +1,11 @@
 package com.substring.cabcurior.cab_curior_backend.services;
 
-import com.substring.cabcurior.cab_curior_backend.dtos.BookingRequestDto;
-import com.substring.cabcurior.cab_curior_backend.entities.Booking;
-
-import java.util.List;
+import com.substring.cabcurior.cab_curior_backend.dtos.BookRideRequestDto;
+import com.substring.cabcurior.cab_curior_backend.dtos.BookingResponseDto;
 
 public interface BookingService {
 
-    Booking createBooking(BookingRequestDto dto);
+    BookingResponseDto bookRide(BookRideRequestDto request);
 
-    Booking acceptBooking(Long BookingId);
-
-    Booking rejectBooking(Long BookingId);
-
-    Booking cancelBooking(Long bookingId);
-
-    List<Booking> myBooking();
-
-    List<Booking> driverBooking();
-
+    void cancelBooking(Long bookingId);
 }

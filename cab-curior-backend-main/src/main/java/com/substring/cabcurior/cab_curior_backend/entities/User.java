@@ -2,6 +2,7 @@ package com.substring.cabcurior.cab_curior_backend.entities;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.substring.cabcurior.cab_curior_backend.enums.DocumentStatus;
 import jakarta.persistence.*;
 import lombok.*;
 import org.springframework.security.core.GrantedAuthority;
@@ -20,9 +21,6 @@ import java.util.Set;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-
-
-
 @Entity
 @Table(name = "users")
 public class User implements UserDetails {
@@ -34,10 +32,10 @@ public class User implements UserDetails {
     private String name;
     @Column(name = "user_email",unique = true,length = 300)
     private String email;
-    @Column(name="otp")
-    private String otp;
-    @Column(name ="otp_expiry")
-    private LocalDateTime otpExpiry;
+    @Column(name="reset_otp")
+    private String resetOtp;
+    @Column(name ="reset_otp_expiry")
+    private LocalDateTime resetOtpExpiry;
     @Column(name ="dob")
     @JsonFormat(pattern = "yyyy-MM-dd")
     private LocalDate dob;
@@ -45,19 +43,37 @@ public class User implements UserDetails {
     private String pronoun;
 
     private String password;
-    private String image;
+
     private boolean enable=true;
-    //@Enumerated(EnumType.STRING)
     private  Instant createAt = Instant.now();
     private Instant updateAt = Instant.now();
 
     private String gender;
     private String address;
-    // User entity
-//    @OneToMany(mappedBy = "driver", fetch = FetchType.LAZY)
-//    @JsonIgnore
-//    private List<Ride> rides;
+    private String image;
+    @Column(nullable = false)
+    private boolean emailVerified = false;
 
+
+    @Column
+    private String emailVerificationToken;
+
+    @Column(unique = true, nullable = false)
+    private String phone;
+
+    @Column(nullable = false)
+    private boolean phoneVerified = false;
+
+    @Column(name = "profile_image_url")
+    private String profileImageUrl;
+
+    private boolean profileCompleted;
+
+    @Column(name = "phone_number")
+    private String phoneNumber;
+
+//    @Enumerated(EnumType.STRING)
+//    private Provider provider = Provider.LOCAL;
 
 
     @ManyToMany(fetch = FetchType.EAGER)
@@ -79,9 +95,6 @@ public class User implements UserDetails {
     @OneToMany(mappedBy = "driver", cascade = CascadeType.PERSIST)
     private List<Ride> rides;
 
-    @OneToMany(mappedBy = "passenger", cascade = CascadeType.PERSIST)
-    private List<Booking> bookings;
-
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
@@ -92,19 +105,7 @@ public class User implements UserDetails {
                 .toList();
 
     }
-//    public String getOtp(){
-//        return otp;
-//    }
-//    public void setOpt(String otp){
-//        this.otp=otp;
-//    }
-//
-//    public LocalDateTime getOtpExpiry() {
-//        return otpExpiry;
-//    }
-//    public void setOtpExpiry(LocalDateTime otpExpiry){
-//        this.otpExpiry=otpExpiry;
-//    }
+
 
     @Override
     public String getUsername() {

@@ -1,142 +1,101 @@
 package com.substring.cabcurior.cab_curior_backend.services.impl;
 
-
-import com.substring.cabcurior.cab_curior_backend.dtos.BookingRequestDto;
+import com.substring.cabcurior.cab_curior_backend.dtos.BookRideRequestDto;
+import com.substring.cabcurior.cab_curior_backend.dtos.BookingResponseDto;
 import com.substring.cabcurior.cab_curior_backend.entities.Booking;
 import com.substring.cabcurior.cab_curior_backend.entities.Ride;
 import com.substring.cabcurior.cab_curior_backend.entities.User;
 import com.substring.cabcurior.cab_curior_backend.enums.BookingStatus;
 import com.substring.cabcurior.cab_curior_backend.enums.RideStatus;
-import com.substring.cabcurior.cab_curior_backend.exception.ResourseNotFoundException;
 import com.substring.cabcurior.cab_curior_backend.repositories.BookingRepository;
 import com.substring.cabcurior.cab_curior_backend.repositories.RideRepository;
 import com.substring.cabcurior.cab_curior_backend.services.BookingService;
 import com.substring.cabcurior.cab_curior_backend.util.SecurityUtil;
 import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDate;
-import java.util.List;
+import java.time.LocalDateTime;
 
 @Service
-@Transactional
+@RequiredArgsConstructor
 public class BookingServiceImpl implements BookingService {
 
-    private final BookingRepository bookingRepository;
     private final RideRepository rideRepository;
+    private final BookingRepository bookingRepository;
 
-    public BookingServiceImpl(BookingRepository bookingRepository, RideRepository rideRepository) {
-        this.bookingRepository = bookingRepository;
-        this.rideRepository = rideRepository;
-    }
-
-    //passenger books ride
+    @Transactional
     @Override
-    public Booking createBooking(BookingRequestDto dto){
+    public BookingResponseDto bookRide(BookRideRequestDto request) {
 
-        User currentUser= SecurityUtil.getCurrentUser();
-        Ride ride = rideRepository.getRiderBySourceDesDateAndSeats(dto.getSource() , dto.getDestination() , LocalDate.parse(dto.getDate())).get(0);
+        User passenger = SecurityUtil.getCurrentUser();
 
-        //Driver can't book own ride
-        if(ride.getDriver().getId().equals(currentUser.getId())){
-            throw new RuntimeException("Driver cannot book own ride");
+        Ride ride = rideRepository.findRideForBooking(request.getRideId())
+                .orElseThrow(() -> new RuntimeException("Ride not found"));
 
-        }
-        //Ride must be open
-        if(ride.getStatus()!= RideStatus.OPEN){
-            throw new RuntimeException("Ride is not open for booking");
-
+        if (!ride.isActive() || ride.getStatus() != RideStatus.OPEN) {
+            throw new RuntimeException("Ride not available");
         }
 
-        //Seat validation
-        if(ride.getAvailableSeats()< dto.getSeats()){
-            throw new RuntimeException("Not enough seats available");
-
+        if (request.getSeats() <= 0) {
+            throw new RuntimeException("Invalid seat count");
         }
 
-        Booking booking =Booking.builder()
-                .ride(ride)
-                .passenger(currentUser)
-                .seatsBooked(dto.getSeats())
-                .status(BookingStatus.CONFIRMED)
-                .build();
-        return bookingRepository.save(booking);
-
-
-    }
-
-
-
-    @Override
-    public Booking acceptBooking(Long bookingId) {
-
-        User currentUser = SecurityUtil.getCurrentUser();
-        Booking booking = bookingRepository.findById(bookingId).orElseThrow(()-> new RuntimeException("Booking not found"));
-
-        Ride ride =booking.getRide();
-
-        //only driver can accept
-        if(!ride.getDriver().getId().equals(currentUser.getId())){
-            throw  new RuntimeException("Only driver can accept booking");
-
+        if (ride.getAvailableSeats() < request.getSeats()) {
+            throw new RuntimeException("Not enough seats");
         }
-        booking.setStatus(BookingStatus.CONFIRMED);
 
-        //Reduce seats
-        ride.setAvailableSeats(ride.getAvailableSeats()- booking.getSeatsBooked());
+        // 1️⃣ Seat deduction
+        ride.setAvailableSeats(
+                ride.getAvailableSeats() - request.getSeats()
+        );
 
-        if (ride.getAvailableSeats()==0){
+        if (ride.getAvailableSeats() == 0) {
             ride.setStatus(RideStatus.FULL);
         }
-        return booking;
+
+        // 2️⃣ Price calculation
+        double totalPrice =
+                ride.getPricePerSeat() * request.getSeats();
+
+        // 3️⃣ Create booking
+        Booking booking = Booking.builder()
+                .ride(ride)
+                .passenger(passenger)
+                .seatsBooked(request.getSeats())
+                .bookingPrice(totalPrice)
+                .status(BookingStatus.CONFIRMED)
+                .createdAt(LocalDateTime.now())
+                .build();
+
+        bookingRepository.save(booking);
+        rideRepository.save(ride);
+
+        return BookingResponseDto.from(booking);
     }
 
-    //Driver reject booking
+    @Transactional
     @Override
-    public Booking rejectBooking(Long bookingId) {
+    public void cancelBooking(Long bookingId) {
 
-        User currentUser = SecurityUtil.getCurrentUser();
-        Booking booking = bookingRepository.findById(bookingId).orElseThrow(()-> new RuntimeException("Booking not found"));
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new RuntimeException("Booking not found"));
 
-        if(!booking.getRide().getDriver().getId().equals(currentUser.getId())){
-            throw new RuntimeException("Only Driver can reject booking");
-
+        if (booking.getStatus() == BookingStatus.CANCELLED) {
+            throw new RuntimeException("Booking already cancelled");
         }
-        booking.setStatus(BookingStatus.REJECTED);
-        return booking;
-    }
 
-    //passenger cancel booking
-    @Override
-    public Booking cancelBooking(Long bookingId) {
+        Ride ride = booking.getRide();
 
-        User currentUser = SecurityUtil.getCurrentUser();
-        Booking booking = bookingRepository.findById(bookingId).orElseThrow(()-> new ResourseNotFoundException("Booking not found"));
+        // seat restore
+        ride.setAvailableSeats(
+                ride.getAvailableSeats() + booking.getSeatsBooked()
+        );
 
-        if (!booking.getPassenger().getId().equals(currentUser.getId())){
-            throw new RuntimeException("Only passenger can cancel booking");
-
-        }
-        //Restore seat if already confirmed
-        if(booking.getStatus() == BookingStatus.CONFIRMED){
-            Ride ride = booking.getRide();
-            ride.setAvailableSeats(ride.getAvailableSeats()+ booking.getSeatsBooked());
-            ride.setStatus(RideStatus.OPEN);
-        }
+        ride.setStatus(RideStatus.OPEN);
         booking.setStatus(BookingStatus.CANCELLED);
-        return booking;
-    }
 
-    @Override
-    public List<Booking> myBooking() {
-        return bookingRepository.findByRide_Driver(SecurityUtil.getCurrentUser());
-
-
-    }
-
-    @Override
-    public List<Booking> driverBooking() {
-
-        return bookingRepository.findByRide_Driver(SecurityUtil.getCurrentUser());
+        bookingRepository.save(booking);
+        rideRepository.save(ride);
     }
 }

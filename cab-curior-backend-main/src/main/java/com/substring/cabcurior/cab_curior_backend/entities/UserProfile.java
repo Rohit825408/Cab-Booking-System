@@ -13,18 +13,24 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 public class UserProfile {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
     private String name;
+    @Column(length = 15)
     private String phone;
+    private String gender;
+    private String dob;
     private String profileImageUrl;
 
-    private boolean emailVerified;
+
+    // ✅ ADD THIS
+    @Column(nullable = false)
+    private boolean profileCompleted = false;
 
     @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id",nullable = false,unique = true)
+    @JoinColumn(name = "user_id", nullable = false, unique = true)
     private User user;
-
-
 }

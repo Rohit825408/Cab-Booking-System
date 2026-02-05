@@ -1,0 +1,4 @@
+Manifest-Version: 1.0
+Main-Class: com.substring.cabcurior.cab_curior_backend.CabCuriorBackendA
+ pplication
+

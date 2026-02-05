@@ -4,35 +4,35 @@ import com.substring.cabcurior.cab_curior_backend.enums.BookingStatus;
 import jakarta.persistence.*;
 import lombok.*;
 
-@Entity
-@Table(name ="bookings")
-@AllArgsConstructor
-@NoArgsConstructor
-@Setter
-@Getter
-@Builder
+import java.time.LocalDateTime;
 
+@Entity
+@Table(name = "bookings")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class Booking {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
-    @Column(nullable = false)
-    private Integer seatsBooked;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "ride_id", nullable = false)
+    private Ride ride;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "passenger_id", nullable = false)
+    private User passenger;
+
+    private int seatsBooked;
+
+    private double bookingPrice;
 
     @Enumerated(EnumType.STRING)
     private BookingStatus status;
 
-
-    //passenger who booked
-    @ManyToOne
-    @JoinColumn(name = "passenger_id",nullable = false)
-    private User passenger;
-
-
-    //Ride being booked
-    @ManyToOne
-    @JoinColumn(name = "ride_id",nullable = false)
-    private Ride ride;
+    private LocalDateTime createdAt;
 }

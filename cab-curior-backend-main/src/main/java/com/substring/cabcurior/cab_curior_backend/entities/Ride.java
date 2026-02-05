@@ -6,6 +6,7 @@ import com.substring.cabcurior.cab_curior_backend.enums.RideStatus;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.awt.print.Pageable;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -25,9 +26,21 @@ public class Ride {
 
     @Column(nullable = false)
     private String source;
+    @Column(nullable = false)
+    private Double sourceLat;
+    @Column(nullable = false)
+    private Double sourceLng;
 
     @Column(nullable = false)
     private String destination;
+    @Column(nullable = false)
+    private Double destinationLat;
+    @Column(nullable = false)
+    private Double destinationLng;
+
+    private Double distanceKm;
+    private Integer durationMin;
+
 
     @Column(nullable = false)
     private int availableSeats;
@@ -46,12 +59,6 @@ public class Ride {
 
     @Enumerated(EnumType.STRING)
     private RideStatus status;
-
-
-
-    @OneToMany(mappedBy = "ride", cascade = CascadeType.PERSIST)
-    @JsonIgnore
-    private List<Booking> bookings;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "driver_id")

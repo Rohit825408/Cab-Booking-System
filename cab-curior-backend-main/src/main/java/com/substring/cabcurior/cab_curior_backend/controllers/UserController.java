@@ -51,11 +51,8 @@ public class UserController {
     //api/users/{userId}
     @GetMapping("/{userId}")
     public ResponseEntity<UserDto>getByUserId(@PathVariable("userId") String userId){
-//        try {
             return ResponseEntity.ok(userService.getUserById(userId));
-//        }catch (Exception e){
-//            return ResponseEntity.ok(new UserDto());
-//        }
+
     }
 
 }

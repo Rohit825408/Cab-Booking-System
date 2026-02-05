@@ -1,22 +1,18 @@
 package com.substring.cabcurior.cab_curior_backend.services;
 
-import com.substring.cabcurior.cab_curior_backend.dtos.RideRequestDto;
+import com.substring.cabcurior.cab_curior_backend.dtos.RideCreateDto;
+import com.substring.cabcurior.cab_curior_backend.dtos.RideSearchRequestDto;
+import com.substring.cabcurior.cab_curior_backend.dtos.RideSearchResponseDto;
 import com.substring.cabcurior.cab_curior_backend.entities.Ride;
 
-import java.time.LocalDate;
 import java.util.List;
 
 public interface RideService {
 
-    List<Ride> searchRides(
-            String source,
-            String destination,
-            String date
-
-    );
+    List<RideSearchResponseDto> searchRides(RideSearchRequestDto request);
 
 
-    Ride createRides(RideRequestDto rideRequestDto);
+    Ride createRides(RideCreateDto dto);
     Ride getRideById(Long rideId);
     Ride cancelRide(Long rideId);
     Ride completeRide(Long rideId);

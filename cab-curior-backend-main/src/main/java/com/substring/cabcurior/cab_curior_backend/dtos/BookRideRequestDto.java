@@ -5,12 +5,8 @@ import lombok.Setter;
 
 @Getter
 @Setter
-public class BookingRequestDto {
+public class BookRideRequestDto {
+
     private Long rideId;
     private int seats;
-
-    private String source;
-    private String destination;
-    private String date;
-
 }
