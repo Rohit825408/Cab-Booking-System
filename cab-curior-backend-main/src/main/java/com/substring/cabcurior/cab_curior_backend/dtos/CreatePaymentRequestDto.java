@@ -3,9 +3,9 @@
 //import lombok.Getter;
 //import lombok.Setter;
 //
-//@Getter
 //@Setter
-//public class ProfileImageResponseDto {
-//    private String imageUrl;
+//@Getter
+//public class CreatePaymentRequestDto {
+//    private Long bookingId;
 //
 //}

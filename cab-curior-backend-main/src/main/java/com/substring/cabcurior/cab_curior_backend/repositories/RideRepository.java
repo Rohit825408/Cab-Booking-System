@@ -23,43 +23,6 @@ public interface RideRepository extends JpaRepository<Ride,Long> {
     Optional<Ride> findRideForBooking(@Param("rideId") Long rideId);
 
 
-//    @Query(value = """
-//                SELECT r.id,
-//                r.price_per_seat as price ,
-//                 r.source ,
-//                  r.destination,
-//                  r.ride_date ,
-//                  r.available_seats as seat ,
-//                   u.user_name as driverName
-//                FROM rides r
-//                inner join users u on u.user_id=r.driver_id
-//                WHERE LOWER(r.source) LIKE LOWER(CONCAT('%', :source, '%'))
-//                  AND LOWER(r.destination) LIKE LOWER(CONCAT('%', :destination, '%'))
-//                  AND r.ride_date = :date
-//                  AND r.available_seats > 0
-//                  AND r.active = true
-//
-//            """,
-//            countQuery = """
-//                        SELECT COUNT(*)
-//                        FROM rides r
-//                        WHERE LOWER(r.source) LIKE LOWER(CONCAT('%', :source, '%'))
-//                          AND LOWER(r.destination) LIKE LOWER(CONCAT('%', :destination, '%'))
-//                          AND r.ride_date = :date
-//                          AND r.available_seats >= :seats
-//                          AND r.active = true
-//                    """,
-//            nativeQuery = true
-//    )
-//    Page<SearchRideProjection> searchRides(
-//            @Param("source") String source,
-//            @Param("destination") String destination,
-//            @Param("date") LocalDate date,
-//            @Param("seats") int seats,
-//            Pageable pageable
-//
-//
-//    );
 
     @Query(value = """
 SELECT 
